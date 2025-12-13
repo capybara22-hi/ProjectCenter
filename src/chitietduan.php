@@ -474,9 +474,16 @@ if (!isset($_SESSION['user'])) {
                         <h2 style="display: flex; align-items: center; gap: 10px; color: #333;">
                             <i class="fas fa-tasks"></i> Danh sách công việc
                         </h2>
-                        <button class="btn" style="background: #667eea; color: white; padding: 10px 20px;" onclick="openAddTaskModal()">
-                            <i class="fas fa-plus"></i> Thêm công việc
-                        </button>
+                        <?php
+                        if ($name_role == "owner") {
+                        ?>
+                            <button class="btn" style="background: #667eea; color: white; padding: 10px 20px;" onclick="openAddTaskModal()">
+                                <i class="fas fa-plus"></i> Thêm công việc
+                            </button>
+                        <?php
+                        }
+                        ?>
+
                     </div>
 
                     <!-- Task List -->
@@ -503,14 +510,23 @@ if (!isset($_SESSION['user'])) {
                                                 </div>
                                             </div>
                                         </div>
+
+
                                         <div style="display: flex; gap: 8px; margin-left: 15px;">
                                             <button class="action-btn" onclick="openEditTaskModal(1, 'Thiết kế giao diện trang chủ', 'Tạo mockup và thiết kế UI/UX cho trang chủ của hệ thống', 'Cần tham khảo các website tương tự để có ý tưởng tốt nhất', 'pending', '2', '2025-12-10')" title="Chỉnh sửa" style="background: none; border: none; color: #667eea; cursor: pointer; font-size: 16px; padding: 5px;">
                                                 <i class="fas fa-edit"></i>
                                             </button>
-                                            <button class="action-btn" onclick="if(confirm('Xác nhận xóa công việc này?')) { window.location.href='xoacongviec.php?id=<?= $_GET['id'] ?>&id_task=<?= $row_task['id'] ?>'; }" title="Xóa" style="background: none; border: none; color: #dc3545; cursor: pointer; font-size: 16px; padding: 5px;">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
+                                            <?php
+                                            if ($name_role == "owner") {
+                                            ?>
+                                                <button class="action-btn" onclick="if(confirm('Xác nhận xóa công việc này?')) { window.location.href='xoacongviec.php?id=<?= $_GET['id'] ?>&id_task=<?= $row_task['id'] ?>'; }" title="Xóa" style="background: none; border: none; color: #dc3545; cursor: pointer; font-size: 16px; padding: 5px;">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            <?php
+                                            }
+                                            ?>
                                         </div>
+
                                     </div>
                                 </div>
                         <?php
@@ -805,15 +821,21 @@ if (!isset($_SESSION['user'])) {
             <form id="editTaskForm" method="POST">
                 <input type="hidden" id="edit_task_id" name="task_id">
 
-                <div class="form-group">
-                    <label><i class="fas fa-heading"></i> Tên công việc *</label>
-                    <input type="text" id="edit_task_name" name="task_name" placeholder="Nhập tên công việc" required>
-                </div>
+                <?php
+                if ($name_role == "owner") {
+                ?>
+                    <div class="form-group">
+                        <label><i class="fas fa-heading"></i> Tên công việc *</label>
+                        <input type="text" id="edit_task_name" name="task_name" placeholder="Nhập tên công việc" required>
+                    </div>
 
-                <div class="form-group">
-                    <label><i class="fas fa-align-left"></i> Mô tả công việc *</label>
-                    <textarea id="edit_task_description" name="task_description" placeholder="Mô tả chi tiết về công việc" required style="min-height: 80px;"></textarea>
-                </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-align-left"></i> Mô tả công việc *</label>
+                        <textarea id="edit_task_description" name="task_description" placeholder="Mô tả chi tiết về công việc" required style="min-height: 80px;"></textarea>
+                    </div>
+                <?php
+                }
+                ?>
 
                 <div class="form-group">
                     <label><i class="fas fa-lightbulb"></i> Ý tưởng & Ghi chú</label>
@@ -842,32 +864,53 @@ if (!isset($_SESSION['user'])) {
                     </div>
 
                     <!-- Input thêm ý tưởng -->
-                    <div style="display: flex; gap: 10px; align-items: flex-start;">
-                        <textarea id="editNoteInput" placeholder="Nhập ý tưởng hoặc ghi chú..." style="flex: 1; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 14px; min-height: 80px; resize: vertical;"></textarea>
-                        <button type="button" onclick="addEditNote()" style="background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; height: fit-content;">
-                            <i class="fas fa-plus"></i> Thêm
+                    <?php
+                    if ($name_role != "viewer") {
+                    ?>
+                        <div style="display: flex; gap: 10px; align-items: flex-start;">
+                            <textarea id="editNoteInput" placeholder="Nhập ý tưởng hoặc ghi chú..." style="flex: 1; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 14px; min-height: 80px; resize: vertical;"></textarea>
+                            <button type="button" onclick="addEditNote()" style="background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; height: fit-content;">
+                                <i class="fas fa-plus"></i> Thêm
+                            </button>
+                        </div>
+                    <?php
+                    }
+                    ?>
+
+                </div>
+
+                <?php
+                if ($name_role != "viewer") {
+                ?>
+                    <?php
+                    if ($name_role == "owner") {
+                    ?>
+                        <div class="form-group">
+                            <label><i class="fas fa-info-circle"></i> Trạng thái</label>
+                            <select id="edit_task_status" name="task_status">
+                                <option value="pending">Đang chờ xử lý</option>
+                                <option value="confirmed">Đã xác nhận</option>
+                                <option value="processing">Đang xử lý</option>
+                                <option value="completed">Đã giải quyết</option>
+                            </select>
+                        </div>
+                    <?php
+                    }
+                    ?>
+
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeEditTaskModal()">
+                            <i class="fas fa-times"></i> Hủy
+                        </button>
+                        <button type="submit" name="edit_task" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Lưu thay đổi
                         </button>
                     </div>
-                </div>
+                <?php
+                }
+                ?>
 
-                <div class="form-group">
-                    <label><i class="fas fa-info-circle"></i> Trạng thái</label>
-                    <select id="edit_task_status" name="task_status">
-                        <option value="pending">Đang chờ xử lý</option>
-                        <option value="confirmed">Đã xác nhận</option>
-                        <option value="processing">Đang xử lý</option>
-                        <option value="completed">Đã giải quyết</option>
-                    </select>
-                </div>
-
-                <div class="form-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeEditTaskModal()">
-                        <i class="fas fa-times"></i> Hủy
-                    </button>
-                    <button type="submit" name="edit_task" class="btn btn-primary">
-                        <i class="fas fa-save"></i> Lưu thay đổi
-                    </button>
-                </div>
             </form>
         </div>
     </div>
