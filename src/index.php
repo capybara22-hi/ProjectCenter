@@ -3,6 +3,7 @@ session_start();
 include "../database/config.php";
 include "../database/function.php";
 
+
 if (!isset($_SESSION['user'])) {
     header("Location: login.php");
     exit();
@@ -34,7 +35,7 @@ if (!isset($_SESSION['user'])) {
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
             <h2 style="font-size: 24px; color: #333; font-weight: 600; display: flex; align-items: center; gap: 10px; margin: 0;">
                 <i class="fas fa-briefcase" style="color: #667eea;"></i>
-                Dự án tham gia
+                Dự án đang tham gia
             </h2>
         </div>
 
@@ -51,9 +52,9 @@ if (!isset($_SESSION['user'])) {
                             <div style="width: 60px; height: 60px; border-radius: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 24px;">
                                 <i class="fas fa-code"></i>
                             </div>
-                            <span style="padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #667eea; color: white;">
-                                Chủ dự án
-                            </span>
+                            <!-- <span style="padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #667eea; color: white;">
+                                
+                            </span> -->
                         </div>
                         <h3 style="font-size: 20px; font-weight: 700; color: #333; margin: 0 0 10px 0;">
                             <?= $row['name'] ?>

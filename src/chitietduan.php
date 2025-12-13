@@ -3,6 +3,7 @@ include "../database/config.php";
 include "../component/function.php";
 include "../src/themcongviec.php";
 include "../src/checkrole.php";
+include "../src/them_idea.php";
 
 
 if (!isset($_SESSION['user'])) {
@@ -38,6 +39,13 @@ if (!isset($_SESSION['user'])) {
 
     // Lấy ra name_role cảu người dùng hiện tại trong dự án
     $name_role = getRole($conn, $_GET['id'], $_SESSION['user']['id']);
+
+    // thêm idea vào cơ sở dữ liệu
+    if (isset($_POST['add_idea'])) {
+        $idea = isset($_POST['idea']) ? $_POST['idea'] : "";
+
+        $insert_idea = $conn->prepare("INSERT INTO `task_ideas`(`id_task`, `user_id`, `idea`) VALUES (?, ?, ?)");
+    }
 }
 ?>
 
@@ -513,7 +521,8 @@ if (!isset($_SESSION['user'])) {
 
 
                                         <div style="display: flex; gap: 8px; margin-left: 15px;">
-                                            <button class="action-btn" onclick="openEditTaskModal(1, 'Thiết kế giao diện trang chủ', 'Tạo mockup và thiết kế UI/UX cho trang chủ của hệ thống', 'Cần tham khảo các website tương tự để có ý tưởng tốt nhất', 'pending', '2', '2025-12-10')" title="Chỉnh sửa" style="background: none; border: none; color: #667eea; cursor: pointer; font-size: 16px; padding: 5px;">
+                                            <button class="action-btn" onclick="openEditTaskModal(); <?php $_SESSION['name_task'] =  $row_task['name_task'];
+                                                                                                        $_SESSION['description'] =  $row_task['description']; ?>" title="Chỉnh sửa" style="background: none; border: none; color: #667eea; cursor: pointer; font-size: 16px; padding: 5px;">
                                                 <i class="fas fa-edit"></i>
                                             </button>
                                             <?php
@@ -826,12 +835,12 @@ if (!isset($_SESSION['user'])) {
                 ?>
                     <div class="form-group">
                         <label><i class="fas fa-heading"></i> Tên công việc *</label>
-                        <input type="text" id="edit_task_name" name="task_name" placeholder="Nhập tên công việc" required>
+                        <input type="text" id="edit_task_name" name="task_name" value="<?php if (isset($_SESSION['name_task'])) echo $_SESSION['name_task'] ?>" placeholder="Nhập tên công việc" required>
                     </div>
 
                     <div class="form-group">
                         <label><i class="fas fa-align-left"></i> Mô tả công việc *</label>
-                        <textarea id="edit_task_description" name="task_description" placeholder="Mô tả chi tiết về công việc" required style="min-height: 80px;"></textarea>
+                        <textarea id="edit_task_description" name="task_description" placeholder="Mô tả chi tiết về công việc" required style="min-height: 80px;"><?php if (isset($_SESSION['description'])) echo $_SESSION['description'] ?></textarea>
                     </div>
                 <?php
                 }
@@ -851,15 +860,9 @@ if (!isset($_SESSION['user'])) {
                                 <div style="font-weight: 600; font-size: 13px; color: #333; margin-bottom: 2px;">Nguyễn Văn A <span style="font-weight: 400; color: #999; font-size: 11px;">• 10/12/2025 14:30</span></div>
                                 <div style="font-size: 13px; color: #666;">Cần tham khảo các website tương tự để có ý tưởng tốt nhất</div>
                             </div>
-                        </div>
-                        <div class="note-item" style="display: flex; gap: 10px; margin-bottom: 12px;">
-                            <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 12px; flex-shrink: 0;">
-                                T
-                            </div>
-                            <div style="flex: 1;">
-                                <div style="font-weight: 600; font-size: 13px; color: #333; margin-bottom: 2px;">Trần Thị B <span style="font-weight: 400; color: #999; font-size: 11px;">• 10/12/2025 15:20</span></div>
-                                <div style="font-size: 13px; color: #666;">Đồng ý, có thể tham khảo Material Design</div>
-                            </div>
+                            <button onclick="deleteNote(this)" style="background: none; border: none; color: #dc3545; cursor: pointer; font-size: 14px; padding: 5px; height: fit-content;" title="Xóa ghi chú">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
                         </div>
                     </div>
 
@@ -868,8 +871,8 @@ if (!isset($_SESSION['user'])) {
                     if ($name_role != "viewer") {
                     ?>
                         <div style="display: flex; gap: 10px; align-items: flex-start;">
-                            <textarea id="editNoteInput" placeholder="Nhập ý tưởng hoặc ghi chú..." style="flex: 1; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 14px; min-height: 80px; resize: vertical;"></textarea>
-                            <button type="button" onclick="addEditNote()" style="background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; height: fit-content;">
+                            <textarea id="editNoteInput" name="idea" placeholder="Nhập ý tưởng hoặc ghi chú..." style="flex: 1; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 14px; min-height: 80px; resize: vertical;" required></textarea>
+                            <button type="submit" name="add_idea" style="background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; height: fit-content;">
                                 <i class="fas fa-plus"></i> Thêm
                             </button>
                         </div>
@@ -1021,135 +1024,25 @@ if (!isset($_SESSION['user'])) {
             document.getElementById('addTaskForm').reset();
         }
 
-        function openEditTaskModal(taskId, taskName, taskDesc, taskNote, taskStatus, assignedTo, dueDate) {
+        function openEditTaskModal() {
             document.getElementById('editTaskModal').classList.add('active');
-
-            // Điền dữ liệu vào form
-            document.getElementById('edit_task_id').value = taskId;
-            document.getElementById('edit_task_name').value = taskName;
-            document.getElementById('edit_task_description').value = taskDesc;
-            document.getElementById('edit_task_status').value = taskStatus;
-            document.getElementById('edit_assigned_to').value = assignedTo;
-            document.getElementById('edit_due_date').value = dueDate;
-
-            // Focus vào ô input ghi chú sau 300ms
-            setTimeout(() => {
-                document.getElementById('editNoteInput').focus();
-            }, 300);
         }
-
-        function addNote() {
-            const input = document.getElementById('noteInput');
-            const noteText = input.value.trim();
-
-            if (noteText === '') return;
-
-            const notesList = document.getElementById('notesList');
-
-            // Remove empty state if exists
-            const emptyState = notesList.querySelector('.empty-state');
-            if (emptyState) {
-                emptyState.remove();
-            }
-
-            // Create note element
-            const noteItem = document.createElement('div');
-            noteItem.className = 'note-item';
-            noteItem.style.cssText = 'display: flex; gap: 10px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e0e0e0;';
-
-            const now = new Date();
-            const timeStr = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', {
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-
-            noteItem.innerHTML = `
-                <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 12px; flex-shrink: 0;">
-                    <?php echo strtoupper(substr($_SESSION['user']['fullname'], 0, 1)); ?>
-                </div>
-                <div style="flex: 1;">
-                    <div style="font-weight: 600; font-size: 13px; color: #333; margin-bottom: 2px;">
-                        <?php echo htmlspecialchars($_SESSION['user']['fullname']); ?> 
-                        <span style="font-weight: 400; color: #999; font-size: 11px;">• ${timeStr}</span>
-                    </div>
-                    <div style="font-size: 13px; color: #666;">${noteText}</div>
-                </div>
-            `;
-
-            notesList.appendChild(noteItem);
-            input.value = '';
-            input.focus();
-
-            // Scroll to bottom
-            notesList.scrollTop = notesList.scrollHeight;
-        }
-
-        function addEditNote() {
-            const input = document.getElementById('editNoteInput');
-            const noteText = input.value.trim();
-
-            if (noteText === '') return;
-
-            const notesList = document.getElementById('editNotesList');
-
-            // Create note element
-            const noteItem = document.createElement('div');
-            noteItem.className = 'note-item';
-            noteItem.style.cssText = 'display: flex; gap: 10px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e0e0e0;';
-
-            const now = new Date();
-            const timeStr = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', {
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-
-            noteItem.innerHTML = `
-                <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 12px; flex-shrink: 0;">
-                    <?php echo strtoupper(substr($_SESSION['user']['fullname'], 0, 1)); ?>
-                </div>
-                <div style="flex: 1;">
-                    <div style="font-weight: 600; font-size: 13px; color: #333; margin-bottom: 2px;">
-                        <?php echo htmlspecialchars($_SESSION['user']['fullname']); ?> 
-                        <span style="font-weight: 400; color: #999; font-size: 11px;">• ${timeStr}</span>
-                    </div>
-                    <div style="font-size: 13px; color: #666;">${noteText}</div>
-                </div>
-            `;
-
-            notesList.appendChild(noteItem);
-            input.value = '';
-            input.focus();
-
-            // Scroll to bottom
-            notesList.scrollTop = notesList.scrollHeight;
-        }
-
-        // Allow pressing Ctrl+Enter to add note in textarea
-        document.addEventListener('DOMContentLoaded', function() {
-            const noteInput = document.getElementById('noteInput');
-            if (noteInput) {
-                noteInput.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter' && e.ctrlKey) {
-                        e.preventDefault();
-                        addNote();
-                    }
-                });
-            }
-
-            const editNoteInput = document.getElementById('editNoteInput');
-            if (editNoteInput) {
-                editNoteInput.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter' && e.ctrlKey) {
-                        e.preventDefault();
-                        addEditNote();
-                    }
-                });
-            }
-        });
 
         function closeEditTaskModal() {
             document.getElementById('editTaskModal').classList.remove('active');
             document.getElementById('editTaskForm').reset();
+        }
+
+        function deleteNote(button) {
+            if (confirm('Bạn có chắc muốn xóa ghi chú này?')) {
+                const noteItem = button.closest('.note-item');
+                noteItem.style.opacity = '0';
+                noteItem.style.transform = 'translateX(20px)';
+                noteItem.style.transition = 'all 0.3s';
+                setTimeout(() => {
+                    noteItem.remove();
+                }, 300);
+            }
         }
 
         // Close modal when clicking outside
@@ -1168,12 +1061,6 @@ if (!isset($_SESSION['user'])) {
                 closeEditTaskModal();
             }
         });
-
-        // document.getElementById('addMemberForm').addEventListener('submit', function(e) {
-        //     e.preventDefault();
-        //     alert('Chức năng thêm thành viên sẽ được xử lý bằng PHP!');
-        //     closeAddMemberModal();
-        // });
     </script>
 </body>
 
